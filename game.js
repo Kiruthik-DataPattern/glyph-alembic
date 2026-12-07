@@ -312,3 +312,88 @@ function fallDamage() {
   tiles[0].broken = 0;
   setMessage('Floor collapsed. Returned to the entrance.');
 }
+function drawBackground() {
+  ctx.fillStyle = COLORS.bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#262019';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = 48; x < W; x += 48) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); }
+  for (let y = 48; y < H; y += 48) { ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); }
+  ctx.stroke();
+}
+
+function drawFloor() {
+  if (!level.tiles) {
+    ctx.fillStyle = COLORS.sand;
+    ctx.fillRect(0, FLOOR_Y, W, H - FLOOR_Y);
+    ctx.fillStyle = COLORS.sandDark;
+    ctx.fillRect(0, FLOOR_Y, W, 4);
+    return;
+  }
+  for (let i = 0; i < tiles.length; i++) {
+    const tile = tiles[i];
+    const x = i * TILE_W;
+    if (tile.broken > 0) {
+      ctx.fillStyle = '#0f0d0b';
+      ctx.fillRect(x + 2, FLOOR_Y, TILE_W - 4, H - FLOOR_Y);
+      ctx.fillStyle = COLORS.sandDark;
+      ctx.fillRect(x + 2, FLOOR_Y, TILE_W - 4, 3);
+      continue;
+    }
+    ctx.fillStyle = COLORS.sand;
+    ctx.fillRect(x + 2, FLOOR_Y, TILE_W - 4, H - FLOOR_Y);
+    ctx.fillStyle = COLORS.sandDark;
+    ctx.fillRect(x + 2, FLOOR_Y, TILE_W - 4, 4);
+    if (tile.timer >= 0) {
+      ctx.strokeStyle = COLORS.heat;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x + 10, FLOOR_Y + 12);
+      ctx.lineTo(x + TILE_W - 10, FLOOR_Y + 26);
+      ctx.moveTo(x + TILE_W - 10, FLOOR_Y + 12);
+      ctx.lineTo(x + 10, FLOOR_Y + 26);
+      ctx.stroke();
+      ctx.fillStyle = COLORS.heat;
+      ctx.font = '10px Consolas, monospace';
+      ctx.fillText(tile.timer.toFixed(1), x + 8, FLOOR_Y + 45);
+    }
+  }
+}
+
+function drawStations() {
+  for (const station of level.stations) {
+    const x = station.x;
+    ctx.fillStyle = COLORS.sandDark;
+    ctx.fillRect(x - 15, 386, 30, FLOOR_Y - 386);
+    ctx.fillStyle = COLORS.sand;
+    ctx.fillRect(x - 11, 390, 22, FLOOR_Y - 394);
+    ctx.fillStyle = COLORS.ink;
+    ctx.fillRect(x - 4, 410, 8, 8);
+    ctx.fillRect(x - 2, 430, 4, 16);
+
+    const gx = x - 50;
+    ctx.fillStyle = COLORS.ink;
+    ctx.fillRect(gx - 4, 246, 108, 96);
+    ctx.strokeStyle = '#4a3f31';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(gx - 4, 246, 108, 96);
+
+    ctx.font = '10px Consolas, monospace';
+    ctx.fillStyle = COLORS.muted;
+    ctx.fillText('PURITY', gx, 266);
+    ctx.fillText('HEAT', gx, 306);
+    ctx.fillStyle = '#332c22';
+    ctx.fillRect(gx, 272, 100, 10);
+    ctx.fillStyle = COLORS.elixir;
+    ctx.fillRect(gx, 272, station.purity, 10);
+    ctx.fillStyle = '#332c22';
+    ctx.fillRect(gx, 312, 100, 10);
+    ctx.fillStyle = '#263a34';
+    ctx.fillRect(gx + SAFE_MIN, 312, SAFE_MAX - SAFE_MIN, 10);
+    ctx.fillStyle = station.heat > SAFE_MAX ? COLORS.heat : COLORS.sand;
+    ctx.fillRect(gx, 312, station.heat, 10);
+    ctx.fillStyle = station.purity >= 100 ? COLORS.elixir : COLORS.muted;
+    ctx.fillText(station.purity >= 100 ? 'PURE' : Math.round(station.purity) + '%', gx + 70, 266);
+  }
+}
