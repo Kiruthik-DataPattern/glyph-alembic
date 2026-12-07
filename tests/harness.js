@@ -20,9 +20,9 @@ function harness() {
   };
   const window = { addEventListener() {}, devicePixelRatio: 1 };
   let frame = null;
+  let clock = 0;
   const sandbox = { document, window, console, requestAnimationFrame(cb) { frame = cb; } };
   return { elements, sandbox, tick(frames) {
-    let clock = 0;
     for (let i = 0; i < frames; i++) {
       clock += 1000 / 60;
       const cb = frame; frame = null; cb(clock);
