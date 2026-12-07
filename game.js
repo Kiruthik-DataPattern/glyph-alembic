@@ -16,26 +16,26 @@ const COLORS = {
 };
 
 const MOVE = 190;
-const HEAT_RATE = 28;
-const COOL_RATE = 22;
+const HEAT_RATE = 24;
+const COOL_RATE = 30;
 const PURITY_RATE = 34;
-const SAFE_MIN = 25;
-const SAFE_MAX = 80;
+const SAFE_MIN = 20;
+const SAFE_MAX = 85;
 const CRACK = 100;
-const WIND_HEAT = 14;
+const WIND_HEAT = 8;
 const TILE_W = 120;
 const FLOOR_Y = 470;
 
 const LEVELS = [
   {
     name: 'Sandstone Court',
-    hint: 'Stand at a station. Hold Space only while heat sits in the green band.',
+    hint: 'Stand at a station. Hold Space while heat is in the teal 20-85 band.',
     stations: [{ x: 230, heat: 0, purity: 0 }, { x: 480, heat: 0, purity: 0 }],
     tiles: false, wind: false
   },
   {
     name: 'Eroded Court',
-    hint: 'Tiles crumble two seconds after you step on them. Keep moving.',
+    hint: 'Station tiles are reinforced. Other tiles crumble two seconds after you step on them.',
     stations: [{ x: 200, heat: 0, purity: 0 }, { x: 480, heat: 0, purity: 0 }, { x: 760, heat: 0, purity: 0 }],
     tiles: true, wind: true
   }
@@ -100,7 +100,10 @@ function loadLevel(index) {
   player = { x: 60, vx: 0, w: 22, h: 34, invuln: 0, pose: 0 };
   tiles = [];
   for (let i = 0; i < Math.ceil(W / TILE_W); i++) {
-    tiles.push({ timer: -1, broken: 0 });
+    const centerX = (i + 0.5) * TILE_W;
+    const stable = level.tiles &&
+      (i === 0 || level.stations.some((station) => Math.abs(centerX - station.x) < 70));
+    tiles.push({ timer: -1, broken: 0, stable });
   }
   for (const station of level.stations) {
     station.heat = 0;
@@ -243,10 +246,15 @@ function updateTiles(dt) {
   const current = tiles[index];
   if (current.timer < 0 && current.broken <= 0) current.timer = 2;
   for (const tile of tiles) {
+    if (tile.stable) {
+      tile.timer = -1;
+      tile.broken = 0;
+      continue;
+    }
     if (tile.timer >= 0) {
       tile.timer -= dt;
       if (tile.timer < 0) {
-        tile.broken = 3.5;
+        tile.broken = 2.5;
         spawnParticles(W / 2, FLOOR_Y, COLORS.sandDark, 6, 900);
       }
     } else if (tile.broken > 0) {
@@ -263,7 +271,8 @@ function updateCondense(dt) {
 
   for (const station of level.stations) {
     if (condensing && station === target) {
-      station.heat = clamp(station.heat + (HEAT_RATE + (gust ? WIND_HEAT : 0)) * dt, 0, 100);
+      const heatRate = (HEAT_RATE + (gust ? WIND_HEAT : 0)) * (station.heat > SAFE_MAX ? 0.55 : 1);
+      station.heat = clamp(station.heat + heatRate * dt, 0, 100);
       if (station.heat >= SAFE_MIN && station.heat <= SAFE_MAX) {
         station.purity = clamp(station.purity + PURITY_RATE * dt, 0, 100);
         if (Math.random() < 0.28) spawnParticles(station.x, 330, COLORS.elixir, 1, 16);
@@ -355,6 +364,14 @@ function drawFloor() {
     ctx.fillRect(x + 2, FLOOR_Y, TILE_W - 4, H - FLOOR_Y);
     ctx.fillStyle = COLORS.sandDark;
     ctx.fillRect(x + 2, FLOOR_Y, TILE_W - 4, 4);
+    if (tile.stable) {
+      ctx.fillStyle = COLORS.sandDark;
+      for (let bolt = x + 24; bolt < x + TILE_W - 12; bolt += 36) {
+        ctx.fillRect(bolt, FLOOR_Y + 30, 3, 3);
+      }
+      ctx.fillStyle = 'rgba(23, 21, 19, 0.28)';
+      ctx.fillRect(x + 12, FLOOR_Y + 12, TILE_W - 24, 2);
+    }
     if (tile.timer >= 0) {
       ctx.strokeStyle = COLORS.heat;
       ctx.lineWidth = 1;
@@ -382,29 +399,60 @@ function drawStations() {
     ctx.fillRect(x - 4, 410, 8, 8);
     ctx.fillRect(x - 2, 430, 4, 16);
 
-    const gx = x - 50;
+    const gx = x - 52;
     ctx.fillStyle = COLORS.ink;
-    ctx.fillRect(gx - 4, 246, 108, 96);
-    ctx.strokeStyle = '#4a3f31';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(gx - 4, 246, 108, 96);
+    ctx.fillRect(gx - 4, 238, 112, 118);
+    ctx.strokeStyle = station.heat > SAFE_MAX ? COLORS.heat : '#4a3f31';
+    ctx.lineWidth = station.heat > SAFE_MAX ? 2 : 1;
+    ctx.strokeRect(gx - 4, 238, 112, 118);
 
-    ctx.font = '10px Consolas, monospace';
+    ctx.font = '9px Consolas, monospace';
     ctx.fillStyle = COLORS.muted;
-    ctx.fillText('PURITY', gx, 266);
-    ctx.fillText('HEAT', gx, 306);
+    ctx.fillText('PURITY', gx, 254);
+    ctx.fillText('HEAT', gx, 300);
+
     ctx.fillStyle = '#332c22';
-    ctx.fillRect(gx, 272, 100, 10);
+    ctx.fillRect(gx, 260, 100, 12);
     ctx.fillStyle = COLORS.elixir;
-    ctx.fillRect(gx, 272, station.purity, 10);
+    ctx.fillRect(gx, 260, station.purity, 12);
+
     ctx.fillStyle = '#332c22';
-    ctx.fillRect(gx, 312, 100, 10);
-    ctx.fillStyle = '#263a34';
-    ctx.fillRect(gx + SAFE_MIN, 312, SAFE_MAX - SAFE_MIN, 10);
+    ctx.fillRect(gx, 306, 100, 12);
     ctx.fillStyle = station.heat > SAFE_MAX ? COLORS.heat : COLORS.sand;
-    ctx.fillRect(gx, 312, station.heat, 10);
+    ctx.fillRect(gx, 306, station.heat, 12);
+
+    ctx.fillStyle = 'rgba(121, 199, 181, 0.16)';
+    ctx.fillRect(gx + SAFE_MIN, 306, SAFE_MAX - SAFE_MIN, 12);
+    ctx.strokeStyle = COLORS.elixir;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(gx + SAFE_MIN, 306, SAFE_MAX - SAFE_MIN, 12);
+    ctx.fillStyle = COLORS.elixir;
+    ctx.fillRect(gx + SAFE_MIN, 303, 1, 3);
+    ctx.fillRect(gx + SAFE_MAX, 303, 1, 3);
+
     ctx.fillStyle = station.purity >= 100 ? COLORS.elixir : COLORS.muted;
-    ctx.fillText(station.purity >= 100 ? 'PURE' : Math.round(station.purity) + '%', gx + 70, 266);
+    ctx.textAlign = 'right';
+    ctx.fillText(station.purity >= 100 ? 'PURE' : Math.round(station.purity) + '%', gx + 100, 254);
+    ctx.fillStyle = station.heat > SAFE_MAX ? COLORS.heat : COLORS.muted;
+    ctx.fillText(Math.round(station.heat) + '%', gx + 100, 300);
+    ctx.textAlign = 'left';
+
+    let stateLabel = 'WARMING';
+    let stateColor = COLORS.muted;
+    if (station.heat > SAFE_MAX) {
+      stateLabel = 'COOL NOW';
+      stateColor = COLORS.heat;
+    } else if (station.heat >= SAFE_MIN) {
+      stateLabel = 'CONDENSING';
+      stateColor = COLORS.elixir;
+    }
+    ctx.fillStyle = stateColor;
+    ctx.font = '9px Consolas, monospace';
+    ctx.fillText(stateLabel, gx, 334);
+    if (station.purity < 100) {
+      ctx.fillStyle = COLORS.muted;
+      ctx.fillText('HOLD SPACE', gx, 348);
+    }
   }
 }
 function drawPlayer() {
