@@ -1,60 +1,53 @@
-"use strict";
-
-const canvas = document.getElementById("game");
-const ctx = canvas.getContext("2d");
-
-const WIDTH = 960;
-const HEIGHT = 540;
-const STEP = 1 / 60;
-const COURT = { x: 40, y: 96, cols: 22, rows: 9, tile: 40 };
-COURT.w = COURT.cols * COURT.tile;
-COURT.h = COURT.rows * COURT.tile;
+'use strict';
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = canvas.width;
+const H = canvas.height;
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+canvas.width = W * DPR;
+canvas.height = H * DPR;
+ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
 const COLORS = {
-  ink: "#253633",
-  deep: "#20312f",
-  sand: "#b99a68",
-  sandLight: "#d2b982",
-  sandPale: "#e4d1a5",
-  stone: "#806847",
-  stoneDark: "#5e4b35",
-  ochre: "#a65f35",
-  teal: "#176b68",
-  tealLight: "#4b9b88",
-  cream: "#f0e2bd",
-  danger: "#a34332",
+  bg: '#1c1815', grid: '#262019', sand: '#d8c39b', sandDark: '#a88f66',
+  ink: '#171513', paper: '#e9e2d1', muted: '#9a8b73',
+  heat: '#d8614c', elixir: '#79c7b5', cool: '#5d8ea1'
 };
 
-let lastTime = 0;
-let accumulator = 0;
+const MOVE = 190;
+const HEAT_RATE = 30;
+const COOL_RATE = 22;
+const PURITY_RATE = 26;
+const SAFE_MIN = 25;
+const SAFE_MAX = 80;
+const CRACK = 100;
+const WIND_HEAT = 14;
+const TILE_W = 120;
+const FLOOR_Y = 470;
 
-function update(dt) {
-  // Simulation systems are added in focused steps.
-}
-
-function render() {
-  ctx.fillStyle = COLORS.deep;
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
-  ctx.fillStyle = COLORS.sand;
-  ctx.fillRect(COURT.x, COURT.y, COURT.w, COURT.h);
-  ctx.strokeStyle = COLORS.stoneDark;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(COURT.x, COURT.y, COURT.w, COURT.h);
-}
-
-function frame(time) {
-  if (!lastTime) lastTime = time;
-  const elapsed = Math.min((time - lastTime) / 1000, 0.25);
-  lastTime = time;
-  accumulator += elapsed;
-
-  while (accumulator >= STEP) {
-    update(STEP);
-    accumulator -= STEP;
+const LEVELS = [
+  {
+    name: 'Sandstone Court',
+    hint: 'Stand at a station. Hold Space only while heat sits in the green band.',
+    stations: [{ x: 230, heat: 0, purity: 0 }, { x: 480, heat: 0, purity: 0 }],
+    tiles: false, wind: false
+  },
+  {
+    name: 'Eroded Court',
+    hint: 'Tiles crumble two seconds after you step on them. Keep moving.',
+    stations: [{ x: 200, heat: 0, purity: 0 }, { x: 480, heat: 0, purity: 0 }, { x: 760, heat: 0, purity: 0 }],
+    tiles: true, wind: true
   }
+];
 
-  render();
-  requestAnimationFrame(frame);
-}
-
-requestAnimationFrame(frame);
+const dom = {
+  level: document.getElementById('level'),
+  pure: document.getElementById('pure'),
+  time: document.getElementById('time'),
+  score: document.getElementById('score'),
+  health: document.getElementById('health'),
+  wind: document.getElementById('wind'),
+  objective: document.getElementById('objective'),
+  message: document.getElementById('message'),
+  restart: document.getElementById('restart')
+};
