@@ -51,3 +51,78 @@ const dom = {
   message: document.getElementById('message'),
   restart: document.getElementById('restart')
 };
+const input = { left: false, right: false, condense: false };
+let levelIndex = 0;
+let level = null;
+let player = null;
+let tiles = [];
+let runState = 'play';
+let score = 0;
+let elapsed = 0;
+let levelTime = 0;
+let health = 3;
+let pureCount = 0;
+let banner = { text: '', timer: 0 };
+let particles = [];
+let accumulator = 0;
+let lastTime = 0;
+let paused = false;
+let hudClock = 0;
+let audio = null;
+
+function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+function formatTime(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = seconds - m * 60;
+  return String(m).padStart(2, '0') + ':' + s.toFixed(1).padStart(4, '0');
+}
+
+function setMessage(text) {
+  dom.message.textContent = text;
+  dom.message.classList.toggle('alert', /crack|collapse|fail|hit|lost/i.test(text));
+}
+
+function loadLevel(index) {
+  levelIndex = index;
+  level = LEVELS[index];
+  levelTime = 0;
+  health = 3;
+  pureCount = 0;
+  runState = 'play';
+  particles = [];
+  banner = { text: level.name, timer: 1.8 };
+  player = { x: 60, vx: 0, w: 22, h: 34, invuln: 0, pose: 0 };
+  tiles = [];
+  for (let i = 0; i < Math.ceil(W / TILE_W); i++) {
+    tiles.push({ timer: -1, broken: 0 });
+  }
+  for (const station of level.stations) {
+    station.heat = 0;
+    station.purity = 0;
+  }
+  dom.objective.textContent = index === 0
+    ? 'Fill both flasks to 100% purity.'
+    : 'Fill three flasks while the floor erodes.';
+  setMessage(level.hint);
+  syncHud();
+}
+
+function restartLevel() { loadLevel(levelIndex); }
+function startRun() { score = 0; elapsed = 0; loadLevel(0); }
+
+function syncHud() {
+  dom.level.textContent = (levelIndex + 1) + ' / 2';
+  dom.pure.textContent = pureCount + ' / ' + level.stations.length;
+  dom.time.textContent = formatTime(elapsed);
+  dom.score.textContent = String(score).padStart(4, '0');
+  dom.health.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const bar = document.createElement('i');
+    if (i >= health) bar.className = 'empty';
+    dom.health.appendChild(bar);
+  }
+  const gust = windActive();
+  dom.wind.textContent = level.wind ? (gust ? 'Wind: gusting (+ heat)' : 'Wind: calm') : 'Wind: none';
+  dom.wind.classList.toggle('active', gust);
+}
