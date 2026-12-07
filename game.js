@@ -492,3 +492,38 @@ function draw() {
   drawBanner();
   drawOverlay();
 }
+const STEP = 1 / 120;
+
+function update(dt) {
+  levelTime += dt;
+  if (runState === 'play') elapsed += dt;
+  banner.timer = Math.max(0, banner.timer - dt);
+  shake = Math.max(0, shake - dt * 2.5);
+  for (const p of particles) {
+    p.life -= dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 120 * dt;
+  }
+  particles = particles.filter((p) => p.life > 0);
+  updateMovement(dt);
+  updateTiles(dt);
+  updateCondense(dt);
+  hudClock += dt;
+  if (hudClock > 0.1) { hudClock = 0; syncHud(); }
+}
+
+function frame(now) {
+  if (!lastTime) lastTime = now;
+  let delta = (now - lastTime) / 1000;
+  lastTime = now;
+  if (delta > 0.1) delta = 0.1;
+  if (paused) accumulator = 0;
+  else accumulator += delta;
+  while (!paused && accumulator >= STEP) { update(STEP); accumulator -= STEP; }
+  draw();
+  requestAnimationFrame(frame);
+}
+
+loadLevel(0);
+requestAnimationFrame(frame);
