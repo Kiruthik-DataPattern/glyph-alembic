@@ -249,3 +249,66 @@ function updateTiles(dt) {
   }
   if (current.broken > 0 && player.invuln <= 0) fallDamage();
 }
+function updateCondense(dt) {
+  if (runState !== 'play') return;
+  const target = nearestStation();
+  const condensing = input.condense && target !== null;
+  const gust = windActive();
+
+  for (const station of level.stations) {
+    if (condensing && station === target) {
+      station.heat = clamp(station.heat + (HEAT_RATE + (gust ? WIND_HEAT : 0)) * dt, 0, 100);
+      if (station.heat >= SAFE_MIN && station.heat <= SAFE_MAX) {
+        station.purity = clamp(station.purity + PURITY_RATE * dt, 0, 100);
+        if (Math.random() < 0.28) spawnParticles(station.x, 330, COLORS.elixir, 1, 16);
+      }
+    } else {
+      const cooling = station.heat - COOL_RATE * dt + (gust ? WIND_HEAT * 0.25 * dt : 0);
+      station.heat = clamp(cooling, 0, 100);
+    }
+    if (station.heat >= CRACK) {
+      runState = 'fail';
+      setMessage('A flask cracked from overheating. Press R to retry.');
+      playTone('fail');
+      return;
+    }
+  }
+
+  const done = level.stations.filter((station) => station.purity >= 100).length;
+  if (done !== pureCount) {
+    pureCount = done;
+    score += 300;
+    playTone('pure');
+    setMessage('Elixir isolated. ' + done + ' of ' + level.stations.length + ' flasks pure.');
+  }
+  if (done === level.stations.length) completeLevel();
+}
+
+function completeLevel() {
+  score += 1500 + Math.max(0, Math.round(240 - levelTime * 8));
+  playTone('clear');
+  if (levelIndex === 0) {
+    loadLevel(1);
+    setMessage('Second court. The floor will not wait for you.');
+  } else {
+    runState = 'complete';
+    setMessage('Both courts settled. Press R to run again.');
+  }
+}
+
+function fallDamage() {
+  health--;
+  player.invuln = 1.2;
+  shake = 1;
+  playTone('fail');
+  spawnParticles(player.x, FLOOR_Y, COLORS.sand, 12, 30);
+  if (health <= 0) {
+    runState = 'fail';
+    setMessage('The court gave way. Press R to retry.');
+    return;
+  }
+  player.x = 40;
+  tiles[0].timer = -1;
+  tiles[0].broken = 0;
+  setMessage('Floor collapsed. Returned to the entrance.');
+}
