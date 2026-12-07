@@ -1,0 +1,17 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { harness } = require('./harness');
+const h = harness();
+vm.createContext(h.sandbox);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'game.js'), 'utf8'), h.sandbox, { filename: 'game.js' });
+h.tick(10);
+vm.runInContext('level.stations.forEach(s => { s.purity = 100; s.heat = 0; });', h.sandbox);
+h.tick(3);
+if (h.elements.get('level').textContent !== '2 / 2') throw new Error('Level 1 did not clear');
+h.tick(10);
+vm.runInContext('level.stations.forEach(s => { s.purity = 100; s.heat = 0; });', h.sandbox);
+h.tick(3);
+if (!h.elements.get('message').textContent.includes('Both courts settled')) throw new Error('Completion missing');
+console.log('progression ok â€” both courts cleared');
