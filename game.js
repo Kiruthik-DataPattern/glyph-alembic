@@ -200,3 +200,52 @@ function nearestStation() {
   }
   return best;
 }
+let shake = 0;
+
+function windActive() {
+  const t = levelTime % 8;
+  return level.wind && t > 5.5 && t < 7.2;
+}
+
+function spawnParticles(x, y, color, count, spread) {
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x: x + (Math.random() - 0.5) * spread,
+      y: y + (Math.random() - 0.5) * spread,
+      vx: (Math.random() - 0.5) * 60 + (windActive() ? 90 : 0),
+      vy: -20 - Math.random() * 60,
+      life: 0.35 + Math.random() * 0.35,
+      max: 0.7,
+      size: 2 + Math.random() * 2,
+      color: color
+    });
+  }
+}
+
+function updateMovement(dt) {
+  if (runState !== 'play') return;
+  const direction = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  player.vx = direction * MOVE;
+  player.x = clamp(player.x + player.vx * dt, 0, W - player.w);
+  player.invuln = Math.max(0, player.invuln - dt);
+  player.pose = input.condense ? 1 : 0;
+}
+
+function updateTiles(dt) {
+  if (!level.tiles || runState !== 'play') return;
+  const index = clamp(Math.floor(player.x / TILE_W), 0, tiles.length - 1);
+  const current = tiles[index];
+  if (current.timer < 0 && current.broken <= 0) current.timer = 2;
+  for (const tile of tiles) {
+    if (tile.timer >= 0) {
+      tile.timer -= dt;
+      if (tile.timer < 0) {
+        tile.broken = 3.5;
+        spawnParticles(W / 2, FLOOR_Y, COLORS.sandDark, 6, 900);
+      }
+    } else if (tile.broken > 0) {
+      tile.broken = Math.max(0, tile.broken - dt);
+    }
+  }
+  if (current.broken > 0 && player.invuln <= 0) fallDamage();
+}
