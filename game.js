@@ -15,9 +15,9 @@ const COLORS = {
 };
 
 const MOVE = 190;
-const HEAT_RATE = 30;
+const HEAT_RATE = 28;
 const COOL_RATE = 22;
-const PURITY_RATE = 26;
+const PURITY_RATE = 34;
 const SAFE_MIN = 25;
 const SAFE_MAX = 80;
 const CRACK = 100;
