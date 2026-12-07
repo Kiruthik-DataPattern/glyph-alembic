@@ -126,3 +126,77 @@ function syncHud() {
   dom.wind.textContent = level.wind ? (gust ? 'Wind: gusting (+ heat)' : 'Wind: calm') : 'Wind: none';
   dom.wind.classList.toggle('active', gust);
 }
+function ensureAudio() {
+  if (!audio) {
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtor) audio = new AudioCtor();
+  }
+  if (audio && audio.state === 'suspended') audio.resume();
+}
+
+function playTone(kind) {
+  if (!audio) return;
+  const presets = {
+    pure: [700, 0.1, 'sine', 0.045],
+    clear: [540, 0.2, 'triangle', 0.05],
+    fail: [130, 0.18, 'sawtooth', 0.05],
+    step: [250, 0.04, 'square', 0.02]
+  };
+  const p = presets[kind];
+  if (!p) return;
+  const osc = audio.createOscillator();
+  const gain = audio.createGain();
+  osc.type = p[2];
+  osc.frequency.setValueAtTime(p[0], audio.currentTime);
+  gain.gain.setValueAtTime(p[3], audio.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + p[1]);
+  osc.connect(gain).connect(audio.destination);
+  osc.start();
+  osc.stop(audio.currentTime + p[1]);
+}
+
+const KEY_MAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'condense' };
+
+window.addEventListener('keydown', (event) => {
+  const action = KEY_MAP[event.code];
+  if (action) event.preventDefault();
+  ensureAudio();
+  if (event.code === 'KeyR') { restartLevel(); return; }
+  if (action) input[action] = true;
+});
+
+window.addEventListener('keyup', (event) => {
+  const action = KEY_MAP[event.code];
+  if (action) { event.preventDefault(); input[action] = false; }
+});
+
+window.addEventListener('blur', () => {
+  input.left = false;
+  input.right = false;
+  input.condense = false;
+  paused = true;
+});
+window.addEventListener('focus', () => { paused = false; });
+
+for (const button of document.querySelectorAll('[data-key]')) {
+  const action = button.dataset.key;
+  button.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    ensureAudio();
+    button.setPointerCapture(event.pointerId);
+    input[action] = true;
+  });
+  button.addEventListener('pointerup', () => { input[action] = false; });
+  button.addEventListener('pointercancel', () => { input[action] = false; });
+}
+dom.restart.addEventListener('click', restartLevel);
+
+function nearestStation() {
+  let best = null;
+  let distance = 60;
+  for (const station of level.stations) {
+    const d = Math.abs(player.x + player.w / 2 - station.x);
+    if (d < distance) { distance = d; best = station; }
+  }
+  return best;
+}
