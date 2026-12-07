@@ -1,26 +1,58 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#20312f">
-    <title>Glyph Alembic</title>
-    <link rel="stylesheet" href="style.css">
-  </head>
-  <body>
-    <main class="game-shell">
-      <canvas
-        id="game"
-        width="960"
-        height="540"
-        tabindex="0"
-        role="application"
-        aria-label="Glyph Alembic. A keyboard and mouse strategy game about linking obelisks, condensing elixirs, and managing heat."
-      >
-        Your browser needs Canvas support to play Glyph Alembic.
-      </canvas>
-      <p class="outside-help">WASD / arrows to move · E to etch and collect · hold Space to vent · R to restart</p>
-    </main>
-    <script src="game.js"></script>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glyph Alembic</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="masthead">
+      <div>
+        <p class="eyebrow">Court study / 02</p>
+        <h1>Glyph Alembic</h1>
+      </div>
+      <p class="tagline">Condense. Keep the band. Leave before the floor goes.</p>
+    </header>
+    <div class="layout">
+      <section class="game-column" aria-label="Glyph Alembic game">
+        <canvas id="game" width="960" height="540" aria-label="Glyph Alembic puzzle"></canvas>
+        <div class="mobile-controls" aria-label="Touch controls">
+          <button type="button" data-key="left" aria-label="Move left">â†</button>
+          <button type="button" data-key="condense" aria-label="Hold to condense">Condense</button>
+          <button type="button" data-key="right" aria-label="Move right">â†’</button>
+        </div>
+      </section>
+      <aside class="panel">
+        <section class="panel-section status-grid">
+          <div><span>Level</span><strong id="level">1 / 2</strong></div>
+          <div><span>Pure</span><strong id="pure">0 / 2</strong></div>
+          <div><span>Time</span><strong id="time">00:00.0</strong></div>
+          <div><span>Score</span><strong id="score">0000</strong></div>
+        </section>
+        <section class="panel-section">
+          <h2>Integrity</h2>
+          <div id="health" class="health" aria-label="Integrity points"></div>
+        </section>
+        <section class="panel-section">
+          <h2>Court conditions</h2>
+          <p id="wind" class="wind">Wind: calm</p>
+          <p id="objective" class="objective">Fill both flasks to 100% purity.</p>
+        </section>
+        <section class="panel-section controls">
+          <h2>Controls</h2>
+          <dl>
+            <div><dt>Move</dt><dd>A D / â† â†’</dd></div>
+            <div><dt>Condense</dt><dd>Hold Space</dd></div>
+            <div><dt>Restart</dt><dd>R</dd></div>
+          </dl>
+        </section>
+        <p id="message" class="message" role="status">Stand at an obelisk and hold Space.</p>
+        <button id="restart" class="restart" type="button">Restart level <span>R</span></button>
+      </aside>
+    </div>
+  </main>
+  <script src="game.js"></script>
+</body>
 </html>
