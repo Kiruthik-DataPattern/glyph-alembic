@@ -397,3 +397,98 @@ function drawStations() {
     ctx.fillText(station.purity >= 100 ? 'PURE' : Math.round(station.purity) + '%', gx + 70, 266);
   }
 }
+function drawPlayer() {
+  if (player.invuln > 0 && Math.floor(player.invuln * 18) % 2 === 0) return;
+  const x = player.x;
+  const y = FLOOR_Y - player.h;
+  ctx.fillStyle = COLORS.ink;
+  ctx.fillRect(x + 3, y + 26, 5, 8);
+  ctx.fillRect(x + 14, y + 26, 5, 8);
+  ctx.fillStyle = COLORS.sand;
+  ctx.fillRect(x + 2, y + 8, 18, 19);
+  ctx.fillStyle = COLORS.elixir;
+  ctx.fillRect(x + 6, y + 12, 10, 6);
+  ctx.fillStyle = COLORS.sandDark;
+  ctx.fillRect(x + 1, y + 6, 20, 3);
+  if (player.pose) {
+    ctx.fillStyle = COLORS.sand;
+    ctx.fillRect(x + 19, y + 13, 10, 4);
+  }
+}
+
+function drawWind() {
+  if (!windActive()) return;
+  ctx.strokeStyle = 'rgba(216, 195, 155, 0.28)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  const offset = (levelTime * 260) % 180;
+  for (let i = -1; i < 7; i++) {
+    const x = i * 180 + offset;
+    ctx.moveTo(x, 92);
+    ctx.lineTo(x + 90, 92);
+    ctx.moveTo(x + 40, 128);
+    ctx.lineTo(x + 150, 128);
+  }
+  ctx.stroke();
+}
+
+function drawParticles() {
+  for (const p of particles) {
+    ctx.globalAlpha = clamp(p.life / p.max, 0, 1);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x, p.y, p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawBanner() {
+  if (banner.timer <= 0) return;
+  ctx.globalAlpha = clamp(banner.timer, 0, 1);
+  ctx.fillStyle = COLORS.ink;
+  ctx.fillRect(W / 2 - 160, 28, 320, 38);
+  ctx.strokeStyle = 'rgba(233, 226, 209, 0.18)';
+  ctx.strokeRect(W / 2 - 160, 28, 320, 38);
+  ctx.fillStyle = COLORS.paper;
+  ctx.font = '600 15px Segoe UI, Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(banner.text, W / 2, 52);
+  ctx.textAlign = 'left';
+  ctx.globalAlpha = 1;
+}
+
+function drawOverlay() {
+  if (runState === 'play') return;
+  const cleared = runState === 'complete';
+  ctx.fillStyle = 'rgba(23, 21, 19, 0.9)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = COLORS.bg;
+  ctx.fillRect(W / 2 - 230, 172, 460, 190);
+  ctx.strokeStyle = cleared ? COLORS.elixir : COLORS.heat;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(W / 2 - 230, 172, 460, 190);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = cleared ? COLORS.elixir : COLORS.heat;
+  ctx.font = '600 27px Segoe UI, Arial, sans-serif';
+  ctx.fillText(cleared ? 'COURTS SETTLED' : 'ALCHEMY FAILED', W / 2, 224);
+  ctx.fillStyle = COLORS.paper;
+  ctx.font = '14px Consolas, monospace';
+  ctx.fillText('Score ' + String(score).padStart(4, '0') + '   Time ' + formatTime(elapsed), W / 2, 266);
+  ctx.fillStyle = COLORS.muted;
+  ctx.font = '12px Consolas, monospace';
+  ctx.fillText(cleared ? 'Press R to run again' : 'Press R to retry this court', W / 2, 310);
+  ctx.textAlign = 'left';
+}
+
+function draw() {
+  ctx.save();
+  if (shake > 0) ctx.translate((Math.random() - 0.5) * shake * 6, (Math.random() - 0.5) * shake * 6);
+  drawBackground();
+  drawFloor();
+  drawStations();
+  drawWind();
+  drawParticles();
+  drawPlayer();
+  ctx.restore();
+  drawBanner();
+  drawOverlay();
+}
