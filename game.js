@@ -45,6 +45,7 @@ const dom = {
   pure: document.getElementById('pure'),
   time: document.getElementById('time'),
   score: document.getElementById('score'),
+  best: document.getElementById('best'),
   health: document.getElementById('health'),
   wind: document.getElementById('wind'),
   objective: document.getElementById('objective'),
@@ -69,6 +70,9 @@ let lastTime = 0;
 let paused = false;
 let hudClock = 0;
 let audio = null;
+let bestScore = 0;
+
+try { bestScore = Number(localStorage.getItem('glyphAlembicBest') || 0) || 0; } catch (error) { bestScore = 0; }
 
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
@@ -116,6 +120,7 @@ function syncHud() {
   dom.pure.textContent = pureCount + ' / ' + level.stations.length;
   dom.time.textContent = formatTime(elapsed);
   dom.score.textContent = String(score).padStart(4, '0');
+  dom.best.textContent = String(bestScore).padStart(4, '0');
   dom.health.innerHTML = '';
   for (let i = 0; i < 3; i++) {
     const bar = document.createElement('i');
@@ -292,6 +297,10 @@ function completeLevel() {
     setMessage('Second court. The floor will not wait for you.');
   } else {
     runState = 'complete';
+    if (score > bestScore) {
+      bestScore = score;
+      try { localStorage.setItem('glyphAlembicBest', String(bestScore)); } catch (error) { /* storage optional */ }
+    }
     setMessage('Both courts settled. Press R to run again.');
   }
 }
