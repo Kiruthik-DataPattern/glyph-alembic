@@ -21,14 +21,27 @@ Touch controls appear on narrow screens.
 ## Rules
 
 - Each flask has purity and heat gauges. Purity only rises while heat is in the
-  marked band (25–80). Release Space to let a flask cool.
-- Heat reaching 100 cracks the flask and fails the level.
-- Level 1 has two flasks and calm air. Level 2 has three flasks, periodic desert
-  wind gusts that add heat, and floor tiles that crumble two seconds after you
-  step on them. A crumbled tile drops you and costs one integrity point.
+  marked teal band (20–85). The gauge reads WARMING, CONDENSING or COOL NOW, so
+  you can see exactly what is happening. Release Space to let a flask cool.
+- Heat climbs more slowly above 85, giving you about a second to release before
+  the flask cracks at 100.
+- Level 1 has two flasks and calm air. Level 2 has three flasks, desert wind
+  gusts that add heat, and floor tiles that crumble two seconds after you step
+  on them. The entrance tile and tiles under the obelisk stations are reinforced
+  and never crumble. A fall costs one integrity point; broken tiles return after
+  2.5 seconds.
 - Fill every flask to 100% purity to unlock the next court. Three integrity
   points per level.
 - Score: 300 per flask, 1500 per court, plus a time bonus.
+
+## Playing tips
+
+- Hold Space until heat reaches the upper part of the band, then let go and
+  move to another flask while it cools. You do not need to fill one flask in a
+  single hold.
+- Cooling is faster than heating, so stepping away is always safe.
+- On level 2, park on the reinforced station tiles. Only the travel tiles
+  crumble.
 
 ## Tests
 
