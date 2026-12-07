@@ -4,6 +4,7 @@ const ctx = canvas.getContext('2d');
 const W = canvas.width;
 const H = canvas.height;
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
+const REDUCE_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 canvas.width = W * DPR;
 canvas.height = H * DPR;
 ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -308,7 +309,7 @@ function completeLevel() {
 function fallDamage() {
   health--;
   player.invuln = 1.2;
-  shake = 1;
+  shake = REDUCE_MOTION ? 0 : 1;
   playTone('fail');
   spawnParticles(player.x, FLOOR_Y, COLORS.sand, 12, 30);
   if (health <= 0) {
@@ -490,7 +491,7 @@ function drawOverlay() {
 
 function draw() {
   ctx.save();
-  if (shake > 0) ctx.translate((Math.random() - 0.5) * shake * 6, (Math.random() - 0.5) * shake * 6);
+  if (shake > 0 && !REDUCE_MOTION) ctx.translate((Math.random() - 0.5) * shake * 6, (Math.random() - 0.5) * shake * 6);
   drawBackground();
   drawFloor();
   drawStations();
